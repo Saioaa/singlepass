@@ -103,3 +103,52 @@ def abrir(ruta, modo=None):
         opciones["creationflags"] = subprocess.DETACHED_PROCESS | \
             subprocess.CREATE_NEW_PROCESS_GROUP
     subprocess.Popen(argumentos, close_fds=True, **opciones)
+
+
+# ===== MINIMIZAR LA VENTANA =====
+# APRINT no siempre respeta el arranque minimizado (o ya estaba abierto a la vista):
+# tras conectar se minimizan sus ventanas visibles por el PID de sus procesos.
+SW_MINIMIZE = 6
+
+
+def _pids(ruta):
+    """PIDs de los procesos con el nombre del ejecutable (vacio si no se sabe)."""
+    if not ES_WINDOWS:
+        return []
+    try:
+        salida = subprocess.run(
+            [COMANDO_TAREAS, "/FI", f"IMAGENAME eq {ruta.name}", "/NH", "/FO", "CSV"],
+            capture_output=True, timeout=TIMEOUT_TAREAS_S, creationflags=_sin_consola())
+    except (OSError, subprocess.SubprocessError):
+        return []
+    pids = []
+    for linea in salida.stdout.decode(CODIFICACION_CONSOLA, "replace").splitlines():
+        campos = [c.strip('"') for c in linea.split('","')]
+        if len(campos) > 1 and campos[0].lower() == ruta.name.lower() and campos[1].isdigit():
+            pids.append(int(campos[1]))
+    return pids
+
+
+def minimizar(ruta):
+    """Minimiza las ventanas visibles de APRINT. Numero de ventanas minimizadas."""
+    if not ES_WINDOWS:
+        return 0
+    import ctypes
+    from ctypes import wintypes
+    pids = set(_pids(ruta))
+    if not pids:
+        return 0
+    usuario = ctypes.windll.user32
+    minimizadas = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def por_ventana(hwnd, _parametro):
+        pid = wintypes.DWORD()
+        usuario.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value in pids and usuario.IsWindowVisible(hwnd) and not usuario.IsIconic(hwnd):
+            usuario.ShowWindow(hwnd, SW_MINIMIZE)
+            minimizadas.append(hwnd)
+        return True
+
+    usuario.EnumWindows(por_ventana, 0)
+    return len(minimizadas)

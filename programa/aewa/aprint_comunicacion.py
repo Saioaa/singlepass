@@ -314,6 +314,10 @@ class Aprint(QObject):
                     return
             app = [f"Conectado en {self.cliente.ip}:{self.cliente.puerto}"]
             archivo = []
+            if config.MINIMIZAR_APRINT_AL_CONECTAR:
+                ruta = aprint_arranque.buscar_ejecutable()
+                if ruta is not None and aprint_arranque.minimizar(ruta):
+                    archivo.append("Ventana de APRINT minimizada")
             ip_config = self.cliente.ip_fija
             if ip_config and self.cliente.ip != ip_config:
                 # normal en otro ordenador; en el de la maquina: revisar IP_APRINT
@@ -376,6 +380,12 @@ class Aprint(QObject):
 
     def cerrar(self):
         """Al salir de la app. Si la app abrio APRINT, lo cierra (QuitAPRINT)."""
+        if self.cliente.conectado and config.DIALOGO_ABIERTO_PARA_TEMPERATURA:
+            # el dialogo de lectura de la temperatura no se queda abierto en APRINT
+            try:
+                self.cliente.comando("pd", u16(PD_CERRAR_AL_SALIR))
+            except (OSError, ErrorAprint) as e:
+                self._log_archivo(f"Cierre del dialogo de impresion al salir: {e}")
         if self.abierto_por_app and config.CERRAR_APRINT_AL_SALIR and self.cliente.conectado:
             self._log_archivo("Cerrando APRINT")
             self.cliente.enviar_sin_respuesta("gq")

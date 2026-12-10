@@ -28,7 +28,10 @@ from programa.gis.cabezal_pmb import TemperaturaCabezal
 from interfaz.pagina_tinta import PaginaTinta
 from interfaz.print_server import MOTIVO_CABEZALES, PrintServer
 from interfaz.print_server_aewa import PrintServerAewa
+from programa.aewa import aprint_lectura
+from programa.aewa.aprint_cabezal import TemperaturaCabezalAprint
 from programa.aewa.aprint_propiedades import leer_y_describir
+from programa.temperatura_cabezal import FUENTE_APRINT, FUENTE_PMB, SelectorTemperatura
 from programa.aewa.board_aewa import BoardAewa
 from programa.tinta.tinta import Tinta
 from interfaz.pagina_programa import TIPO_AEWA, PaginaPrograma
@@ -255,7 +258,11 @@ class VentanaPrincipal(QMainWindow):
 
         # ===== tinta (IMB por CoAP) y temperatura del cabezal (PMB) =====
         self.tinta = Tinta(parent=self)
-        self.temperatura = TemperaturaCabezal(self.pmb, parent=self)
+        # temperatura del cabezal: por el PMB (GIS) o por APRINT (APMB4), segun Programa
+        self.temperatura = SelectorTemperatura(
+            {FUENTE_PMB: TemperaturaCabezal(self.pmb, parent=self),
+             FUENTE_APRINT: TemperaturaCabezalAprint(self.aprint, parent=self)},
+            activa=FUENTE_PMB, parent=self)
         self.pagina_tinta = PaginaTinta(self.ui, self.tinta, self.temperatura,
                                         registrar=self.print_server.registrar,
                                         guardar_ajustes=self.guardar_ajustes)
@@ -523,9 +530,18 @@ class VentanaPrincipal(QMainWindow):
         self.ui.bt_pg_printserver_gis.setEnabled(bool(tipos & tipos_gis))
         hay_aewa = TIPO_AEWA in tipos
         self.ui.bt_pg_printserver_aewa.setEnabled(hay_aewa)
+        self.temperatura.usar(FUENTE_APRINT if hay_aewa else FUENTE_PMB)
         if hay_aewa and not self.aprint.conectado:
             # en segundo plano; al conectar lee y registra los Printer Settings de APRINT
-            self.aprint.conectar(al_conectar=leer_y_describir)
+            # y carga el job de lectura de la temperatura
+            self.aprint.conectar(al_conectar=self._al_conectar_aprint)
+
+    @staticmethod
+    def _al_conectar_aprint(cliente):
+        """En el hilo de conexion: propiedades de APRINT y job de lectura de la temperatura."""
+        app_prop, archivo_prop = leer_y_describir(cliente)
+        app_lect, archivo_lect = aprint_lectura.al_conectar(cliente)
+        return app_prop + app_lect, archivo_prop + archivo_lect
 
     def ir_pg_menu(self):
         self.ui.stackedWidget.setCurrentWidget(self.ui.menu)

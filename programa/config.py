@@ -88,7 +88,7 @@ DPI_IMAGEN_POR_DEFECTO = 600
 # la IP de red del ordenador donde corre (la que muestra esa pestana). Se prueba
 # IP_APRINT; si no responde, las IPs de los adaptadores de este ordenador, y en
 # el fichero de log queda un AVISO con la que ha funcionado.
-IP_APRINT = "192.168.79.70"
+IP_APRINT = "192.168.1.162"
 PUERTO_APRINT = 1025
 # Arranque de APRINT desde la app: si no responde al conectar y no esta abierto,
 # la app lo abre (minimizado u "oculto": opcion -hidden) y espera a que escuche.
@@ -105,6 +105,21 @@ CERRAR_APRINT_AL_SALIR = True
 # resolucion nativa a lo largo del cabezal (aviso si APRINT tiene filas desactivadas)
 CABEZAL_FILAS = 4
 RESOLUCION_NATIVA_CABEZAL_DPI = 600
+# Direccion del cabezal en APRINT para la temperatura ("ht"/"hs"/"hS"): PMB y PHB
+APRINT_PMB_CABEZAL = 0
+APRINT_PHB_CABEZAL = 0
+# APRINT solo contesta la temperatura con el dialogo de impresion abierto, y el
+# dialogo solo se abre con un job en la vista: al conectar se carga un job con un
+# PDF en blanco (se crea si falta) y el dialogo queda abierto salvo cuando la app
+# lo necesita cerrado (programa/aewa/aprint_lectura.py).
+DIALOGO_ABIERTO_PARA_TEMPERATURA = True
+RUTA_PDF_LECTURA = os.path.join(CARPETA_DATOS, "lectura_temperatura.pdf")
+TAMANO_PDF_LECTURA_MM = 10.0
+# Sin lectura durante este tiempo (dialogo cerrado), se vuelve a abrir el dialogo
+REINTENTO_DIALOGO_TEMPERATURA_S = 30.0
+# Tras conectar, si la ventana de APRINT esta a la vista se minimiza (APRINT no
+# siempre respeta el arranque minimizado)
+MINIMIZAR_APRINT_AL_CONECTAR = True
 # Job de APRINT ("ji"): posiciones en pixeles a esta resolucion
 APRINT_DPI_POSICION = 600
 # Ejes del job en la impresora "Singlepass BW": X = a lo largo del cabezal (ancho

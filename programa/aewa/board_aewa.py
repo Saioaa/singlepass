@@ -39,6 +39,7 @@ from programa.aewa.aprint_comunicacion import (OPCION_RESERVADA, TODAS_LAS_IMPRE
                                                i32, texto, u16, u32)
 from programa.aewa.aprint_propiedades import (MODO_MULTIPASS_NINGUNO, PARAM_DPI_HORIZONTAL,
                                               PARAM_DPI_VERTICAL, PARAM_MODO_MULTIPASS)
+from programa.aewa import aprint_lectura
 from programa.aewa.texto_trabajo import generar_pdf
 from programa.gis import vpi
 from programa.gis.board import (ESTADO_ARMANDO, ESTADO_LISTO, ESTADO_RENDER_LISTO,
@@ -220,8 +221,12 @@ class BoardAewa(Board):
                     c.comando("jv", u16(OPCION_RESERVADA) + texto(ruta_job))
                     leidos = (c.leer_parametro(PARAM_DPI_HORIZONTAL) / ESCALA_MILES,
                               c.leer_parametro(PARAM_DPI_VERTICAL) / ESCALA_MILES)
+                    # el dialogo queda abierto con el job del trabajo: temperatura legible
+                    aprint_lectura.reabrir_dialogo(c, lineas)
             except (OSError, ErrorAprint) as e:
                 lineas.append(f"Error al preparar el job en APRINT: {c.describir(e)}")
+                with self.aprint.candado_dialogo:
+                    aprint_lectura.reabrir_dialogo(c, lineas)
                 self._hecho.emit("preparar", False, lineas)
                 return
             lineas.append(f"Job {os.path.basename(ruta_job)}: X (cabezal) "
@@ -295,7 +300,8 @@ class BoardAewa(Board):
                 self._esperar_parada(c, lineas)
                 self.aprint.impresion_en_marcha = False
                 self._cerrar_dialogo(c, lineas)
-            lineas.append("Desarmada (px + pd cerrado)")
+                aprint_lectura.reabrir_dialogo(c, lineas)   # para seguir leyendo la temperatura
+            lineas.append("Desarmada (px, dialogo cerrado y reabierto)")
             self._hecho.emit("abortar", True, lineas)
 
         threading.Thread(target=tarea, daemon=True).start()
