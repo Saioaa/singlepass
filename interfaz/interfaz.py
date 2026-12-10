@@ -702,7 +702,7 @@ class VentanaPrincipal(QMainWindow):
             return   # una pagina (p. ej. la tinta al conectar) pide guardar antes de existir las demas
         ajustes = {"campos": {}, "modulos": {}, "distancias": {}, "activos": {},
                    CLAVE_AJUSTES_TINTA: self.pagina_tinta.estado(),
-                   CLAVE_AJUSTES_AEWA: self.print_server_aewa.estado()}
+                   CLAVE_AJUSTES_AEWA: self.print_server_aewa.ajustes()}
         for nombre in CAMPOS_TEXTO:
             ajustes["campos"][nombre] = getattr(self.ui, nombre).text()
         for i in range(PRIMER_MODULO, ULTIMO_MODULO + 1):
@@ -745,4 +745,4 @@ class VentanaPrincipal(QMainWindow):
             if widget is not None:
                 widget.setChecked(bool(activo))
         self.pagina_tinta.restaurar(ajustes.get(CLAVE_AJUSTES_TINTA))
-        self.print_server_aewa.restaurar(ajustes.get(CLAVE_AJUSTES_AEWA))
+        self.print_server_aewa.restaurar_ajustes(ajustes.get(CLAVE_AJUSTES_AEWA))

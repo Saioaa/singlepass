@@ -365,11 +365,13 @@ class PrintServerAewa(PrintServer):
         self.board.seleccionar_resolucion(self.res_horizontal(), self.res_vertical())
 
     # ===== persistencia (la gestiona la ventana principal) =====
-    def estado(self):
+    # (no se llaman estado/restaurar: PrintServer ya tiene el atributo estado, el conjunto
+    # de las boards, y lo taparian)
+    def ajustes(self):
         return {CLAVE_RES_HORIZONTAL: self.res_horizontal(),
                 CLAVE_RES_VERTICAL: self.res_vertical()}
 
-    def restaurar(self, estado):
+    def restaurar_ajustes(self, estado):
         estado = estado or {}
         self._seleccionar(self.ui.select_res_horizontal, estado.get(CLAVE_RES_HORIZONTAL))
         self._seleccionar(self.ui.select_res_vertical, estado.get(CLAVE_RES_VERTICAL))
