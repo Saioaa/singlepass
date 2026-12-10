@@ -231,6 +231,7 @@ class VentanaPrincipal(QMainWindow):
                      programa_en_marcha=lambda: self.secuencia.en_marcha())
         self.print_server = PrintServer(self.ui, self.boards, parent=self, **comun)
         self.print_server_aewa = None      # se crea tras la pagina Programa (su recuadro la consulta)
+        self._construida = False           # hasta el final de __init__ no se guardan ajustes
         self.paginas_print_server = (self.print_server,)
         self.aprint.mensaje.connect(self.print_server.registrar)
         print_go_extra = self.print_server.print_go_software if config.PRINT_GO_TAMBIEN_POR_SOFTWARE else None
@@ -338,6 +339,7 @@ class VentanaPrincipal(QMainWindow):
         self.cargar_ajustes()
         self._actualizar_accesos_print_server()   # con o sin ajustes guardados
         self.ui.stackedWidget.setCurrentWidget(self.ui.programa)   # pagina inicial, sea cual sea la del .ui
+        self._construida = True
         self.tinta.conectar()
 
     # ===== fuente =====
@@ -696,6 +698,8 @@ class VentanaPrincipal(QMainWindow):
     # ===== persistencia de los campos de la interfaz =====
     def guardar_ajustes(self):
         """Vuelca los campos rellenables a disco."""
+        if not self._construida:
+            return   # una pagina (p. ej. la tinta al conectar) pide guardar antes de existir las demas
         ajustes = {"campos": {}, "modulos": {}, "distancias": {}, "activos": {},
                    CLAVE_AJUSTES_TINTA: self.pagina_tinta.estado(),
                    CLAVE_AJUSTES_AEWA: self.print_server_aewa.estado()}
