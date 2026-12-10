@@ -88,7 +88,7 @@ DPI_IMAGEN_POR_DEFECTO = 600
 # la IP de red del ordenador donde corre (la que muestra esa pestana). Se prueba
 # IP_APRINT; si no responde, las IPs de los adaptadores de este ordenador, y en
 # el fichero de log queda un AVISO con la que ha funcionado.
-IP_APRINT = "192.168.1.162"
+IP_APRINT = "192.168.79.70"
 PUERTO_APRINT = 1025
 # Arranque de APRINT desde la app: si no responde al conectar y no esta abierto,
 # la app lo abre (minimizado u "oculto": opcion -hidden) y espera a que escuche.
