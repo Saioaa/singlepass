@@ -47,7 +47,11 @@ PMB_0 = 0
 
 # ===== CONEXION =====
 TIMEOUT_CONEXION_S = 3.0
-TIMEOUT_RESPUESTA_S = 10.0      # abrir el dialogo de impresion o insertar una imagen puede tardar
+TIMEOUT_RESPUESTA_S = 10.0      # insertar una imagen puede tardar
+# Abrir el dialogo de impresion ("pd" 1) la primera vez abre tambien la APMB4
+# (conexion TCP con la tarjeta e inicializacion del cabezal): bastante mas de 10 s
+# (visto el 14/12/2026: 0x274C, timeout del socket, y luego "APMB device not open").
+TIMEOUT_DIALOGO_S = 120.0
 OPCION_RESERVADA = 0
 REINTENTO_ARRANQUE_S = 1.0      # mientras APRINT arranca, un intento de conexion por segundo
 PD_CERRAR_AL_SALIR = 0          # "pd" 0: cerrar el dialogo de impresion
@@ -164,11 +168,14 @@ class ClienteAprint:
         Lanza ErrorAprint si APRINT responde con error, OSError si se cae la
         conexion (se reconecta una vez antes de rendirse)."""
         trama = codigo.encode("ascii") + parametros + FIN_COMANDO
+        abrir_dialogo = codigo == CODIGO_DIALOGO and parametros == u16(PD_ABRIR_DIALOGO)
+        timeout = TIMEOUT_DIALOGO_S if abrir_dialogo else TIMEOUT_RESPUESTA_S
         with self._candado:
             for intento in (1, 2):
                 try:
                     if self.socket is None:
                         self.conectar()
+                    self.socket.settimeout(timeout)
                     self.socket.sendall(trama)
                     respuesta = self._leer_respuesta(codigo, retorno)
                 except OSError:
@@ -176,8 +183,7 @@ class ClienteAprint:
                     if intento == 2:
                         raise
                     continue
-                if codigo == CODIGO_DIALOGO and parametros == u16(PD_ABRIR_DIALOGO) \
-                        and self.al_abrir_dialogo is not None:
+                if abrir_dialogo and self.al_abrir_dialogo is not None:
                     self.al_abrir_dialogo()
                 return respuesta
 
