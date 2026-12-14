@@ -271,6 +271,7 @@ class Aprint(QObject):
         self._resultado.connect(self._tras_conectar)
         self._mensaje_hilo.connect(self._log)
         self.abierto_por_app = False     # la app ha lanzado APRINT: lo cierra al salir
+        self.proceso = None              # el subprocess.Popen de APRINT si lo abrio la app
         # abrir y cerrar el dialogo de impresion (preparar, imprimir, job de
         # lectura): una operacion cada vez (aprint_lectura.py)
         self.candado_dialogo = threading.Lock()
@@ -351,7 +352,7 @@ class Aprint(QObject):
         self._mensaje_hilo.emit("Abriendo APRINT...")
         self._log_archivo(f"Ejecutable: {ruta} ({config.MODO_ARRANQUE_APRINT})")
         try:
-            aprint_arranque.abrir(ruta)
+            self.proceso = aprint_arranque.abrir(ruta)
         except OSError as e:
             self._mensaje_hilo.emit(f"No se ha podido abrir APRINT: {e}")
             return e
@@ -379,14 +380,27 @@ class Aprint(QObject):
         self.conexion_terminada.emit(conectado)
 
     def cerrar(self):
-        """Al salir de la app. Si la app abrio APRINT, lo cierra (QuitAPRINT)."""
+        """Al salir de la app. Si la app abrio APRINT, lo cierra: QuitAPRINT ("gq")
+        y, si no termina en config.ESPERA_CIERRE_APRINT_S, se mata el proceso.
+        Si APRINT ya estaba abierto antes que la app, se deja como estaba."""
+        cerrar_aprint = self.abierto_por_app and config.CERRAR_APRINT_AL_SALIR
+        if cerrar_aprint and not self.cliente.conectado:
+            try:
+                self.cliente.conectar()   # la conexion pudo caerse: una ultima para el "gq"
+            except OSError as e:
+                self._log_archivo(f"Sin conexion con APRINT para cerrarlo: {e}")
         if self.cliente.conectado and config.DIALOGO_ABIERTO_PARA_TEMPERATURA:
             # el dialogo de lectura de la temperatura no se queda abierto en APRINT
             try:
                 self.cliente.comando("pd", u16(PD_CERRAR_AL_SALIR))
             except (OSError, ErrorAprint) as e:
                 self._log_archivo(f"Cierre del dialogo de impresion al salir: {e}")
-        if self.abierto_por_app and config.CERRAR_APRINT_AL_SALIR and self.cliente.conectado:
+        if cerrar_aprint and self.cliente.conectado:
             self._log_archivo("Cerrando APRINT")
             self.cliente.enviar_sin_respuesta("gq")
         self.cliente.cerrar()
+        if cerrar_aprint:
+            resultado = aprint_arranque.cerrar_proceso(self.proceso, config.ESPERA_CIERRE_APRINT_S)
+            if resultado is not None:
+                self._log_archivo(f"APRINT {resultado}")
+            self.proceso = None

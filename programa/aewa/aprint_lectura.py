@@ -114,8 +114,11 @@ def cargar_job_lectura(cliente, archivo):
 
 
 def al_conectar(cliente):
-    """Para Aprint.conectar(al_conectar=...), despues de leer las propiedades."""
+    """Para Aprint.conectar(al_conectar=...), despues de leer las propiedades.
+    Si el job de lectura no queda cargado, el motivo sale tambien en la app."""
     archivo = []
-    cargar_job_lectura(cliente, archivo)
+    abierto = cargar_job_lectura(cliente, archivo)
     # Aprint ya pone la etiqueta a las lineas de la conexion
-    return [], [linea.removeprefix(ETIQUETA) for linea in archivo]
+    lineas = [linea.removeprefix(ETIQUETA) for linea in archivo]
+    app = [] if abierto or not config.DIALOGO_ABIERTO_PARA_TEMPERATURA else lineas[-1:]
+    return app, lineas

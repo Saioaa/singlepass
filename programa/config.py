@@ -101,6 +101,9 @@ CARPETAS_BUSQUEDA_APRINT = (Path(r"C:\Program Files"), Path(r"C:\Program Files (
 MODO_ARRANQUE_APRINT = "minimizado"
 ESPERA_ARRANQUE_APRINT_S = 60.0
 CERRAR_APRINT_AL_SALIR = True
+# Al salir se le pide a APRINT que se cierre (QuitAPRINT) y se espera este tiempo;
+# si sigue abierto (un mensaje de "guardar el job", por ejemplo) se termina el proceso
+ESPERA_CIERRE_APRINT_S = 10.0
 # Cabezal Ricoh MH5xxx: 4 filas de boquillas escalonadas que juntas dan la
 # resolucion nativa a lo largo del cabezal (aviso si APRINT tiene filas desactivadas)
 CABEZAL_FILAS = 4

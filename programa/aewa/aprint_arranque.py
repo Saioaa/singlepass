@@ -87,7 +87,8 @@ def en_ejecucion(ruta):
 
 
 def abrir(ruta, modo=None):
-    """Lanza APRINT y vuelve enseguida (no espera a que arranque). OSError si falla."""
+    """Lanza APRINT y vuelve enseguida (no espera a que arranque). Devuelve el
+    subprocess.Popen (para cerrar_proceso al salir). OSError si falla."""
     modo = modo or config.MODO_ARRANQUE_APRINT
     argumentos = [str(ruta)]
     opciones = {"cwd": str(ruta.parent)}   # APRINT busca sus ficheros junto al .exe
@@ -102,7 +103,34 @@ def abrir(ruta, modo=None):
         # que APRINT no se cierre con la app ni herede su consola
         opciones["creationflags"] = subprocess.DETACHED_PROCESS | \
             subprocess.CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen(argumentos, close_fds=True, **opciones)
+    return subprocess.Popen(argumentos, close_fds=True, **opciones)
+
+
+# ===== CIERRE DEL PROCESO =====
+# Tras QuitAPRINT ("gq") APRINT deberia terminar solo; si se queda (un mensaje
+# de "guardar el job" sin nadie que lo conteste, por ejemplo) se termina el proceso.
+CIERRE_NORMAL = "cerrado"
+CIERRE_FORZADO = "terminado a la fuerza"
+ESPERA_TRAS_MATAR_S = 2.0
+
+
+def cerrar_proceso(proceso, espera_s):
+    """Espera hasta espera_s a que termine el proceso abierto con abrir(); si
+    sigue vivo lo mata. Devuelve CIERRE_NORMAL, CIERRE_FORZADO o None si no
+    habia proceso (APRINT no lo abrio la app)."""
+    if proceso is None:
+        return None
+    try:
+        proceso.wait(timeout=espera_s)
+        return CIERRE_NORMAL
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        proceso.kill()
+        proceso.wait(timeout=ESPERA_TRAS_MATAR_S)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return CIERRE_FORZADO
 
 
 # ===== MINIMIZAR LA VENTANA =====

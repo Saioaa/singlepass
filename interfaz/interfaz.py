@@ -30,6 +30,7 @@ from interfaz.print_server import MOTIVO_CABEZALES, PrintServer
 from interfaz.print_server_aewa import PrintServerAewa
 from programa.aewa import aprint_lectura
 from programa.aewa.aprint_cabezal import TemperaturaCabezalAprint
+from programa.aewa.aprint_comunicacion import ErrorAprint
 from programa.aewa.aprint_propiedades import leer_y_describir
 from programa.temperatura_cabezal import FUENTE_APRINT, FUENTE_PMB, SelectorTemperatura
 from programa.aewa.board_aewa import BoardAewa
@@ -60,6 +61,15 @@ AVISO_CERRAR_IMPRIMIENDO = ("Hay una impresi√≥n en curso: si cierra la aplicaci√
 # boton queda deshabilitado con este aspecto (se anade a la hoja del .ui).
 ESTILO_BOTON_DESHABILITADO = """
 QPushButton:disabled { background-color: #2E3837; color: #6F7F7D; border-color: #2E3837; }"""
+
+# ===== VENTANA AL FRENTE TRAS EL DIALOGO DE IMPRESION DE APRINT =====
+# APRINT pone su dialogo Print delante de todo (se abre para leer la temperatura,
+# al preparar y al imprimir): la app vuelve al frente poco despues.
+RETARDO_FRENTE_MS = 300        # APRINT dibuja el dialogo despues de contestar "pd"
+HWND_TOPMOST = -1              # SetWindowPos de Windows
+HWND_NOTOPMOST = -2
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
 
 # ===== MODULOS DE LA BARRA (para la persistencia de ajustes) =====
 PRIMER_MODULO = 1
@@ -237,6 +247,9 @@ class VentanaPrincipal(QMainWindow):
         self._construida = False           # hasta el final de __init__ no se guardan ajustes
         self.paginas_print_server = (self.print_server,)
         self.aprint.mensaje.connect(self.print_server.registrar)
+        self.aprint.dialogo_abierto.connect(
+            lambda: QTimer.singleShot(RETARDO_FRENTE_MS, self._volver_al_frente))
+        self._conectar_aprint_pendiente = False   # APRINT se conecta con la ventana ya a la vista
         print_go_extra = self.print_server.print_go_software if config.PRINT_GO_TAMBIEN_POR_SOFTWARE else None
         tolerancia_reposo = (config.TOLERANCIA_REPOSO_MM if config.PRINT_GO_TAMBIEN_POR_SOFTWARE
                              else SIN_TOLERANCIA_REPOSO)
@@ -532,16 +545,49 @@ class VentanaPrincipal(QMainWindow):
         self.ui.bt_pg_printserver_aewa.setEnabled(hay_aewa)
         self.temperatura.usar(FUENTE_APRINT if hay_aewa else FUENTE_PMB)
         if hay_aewa and not self.aprint.conectado:
-            # en segundo plano; al conectar lee y registra los Printer Settings de APRINT
-            # y carga el job de lectura de la temperatura
-            self.aprint.conectar(al_conectar=self._al_conectar_aprint)
+            if self.isVisible():
+                self._conectar_aprint()
+            else:
+                # durante __init__: se conecta en showEvent, con la ventana ya a la vista
+                # (asi el dialogo de APRINT no se queda delante de una ventana que aun no existe)
+                self._conectar_aprint_pendiente = True
+
+    def _conectar_aprint(self):
+        """En segundo plano; al conectar lee y registra los Printer Settings de
+        APRINT y carga el job de lectura de la temperatura."""
+        self._conectar_aprint_pendiente = False
+        self.aprint.conectar(al_conectar=self._al_conectar_aprint)
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        if self._conectar_aprint_pendiente:
+            QTimer.singleShot(0, self._conectar_aprint)
 
     @staticmethod
     def _al_conectar_aprint(cliente):
-        """En el hilo de conexion: propiedades de APRINT y job de lectura de la temperatura."""
-        app_prop, archivo_prop = leer_y_describir(cliente)
+        """En el hilo de conexion: propiedades de APRINT y job de lectura de la
+        temperatura. Un fallo al leer las propiedades no impide cargar el job."""
+        try:
+            app_prop, archivo_prop = leer_y_describir(cliente)
+        except (OSError, ErrorAprint) as e:
+            app_prop = [f"Error al leer los ajustes de APRINT: {cliente.describir(e)}"]
+            archivo_prop = []
         app_lect, archivo_lect = aprint_lectura.al_conectar(cliente)
         return app_prop + app_lect, archivo_prop + archivo_lect
+
+    def _volver_al_frente(self):
+        """Delante del dialogo de impresion de APRINT. Windows no deja a una app
+        en segundo plano quitarle el foco a otra: se sube la ventana por encima
+        de todas (topmost) y se baja al momento, que si se permite."""
+        if self.isMinimized() or not self.isVisible():
+            return
+        if sys.platform == "win32":
+            hwnd = int(self.winId())
+            for orden in (HWND_TOPMOST, HWND_NOTOPMOST):
+                ctypes.windll.user32.SetWindowPos(hwnd, orden, 0, 0, 0, 0,
+                                                  SWP_NOMOVE | SWP_NOSIZE)
+        self.raise_()
+        self.activateWindow()
 
     def ir_pg_menu(self):
         self.ui.stackedWidget.setCurrentWidget(self.ui.menu)
