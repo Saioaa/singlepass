@@ -385,6 +385,12 @@ class Aprint(QObject):
             self._log(linea)
         self.conexion_terminada.emit(conectado)
 
+    def minimizar_ventanas(self):
+        """Minimiza las ventanas de APRINT a la vista (la principal y el dialogo
+        Print). Numero de ventanas minimizadas."""
+        ruta = aprint_arranque.buscar_ejecutable()
+        return aprint_arranque.minimizar(ruta) if ruta is not None else 0
+
     def cerrar(self):
         """Al salir de la app. Si la app abrio APRINT, lo cierra: QuitAPRINT ("gq")
         y, si no termina en config.ESPERA_CIERRE_APRINT_S, se mata el proceso.

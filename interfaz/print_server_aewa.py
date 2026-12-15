@@ -53,6 +53,14 @@ PX_POR_MM_VISTA = 4.0        # resolucion de la vista en la mesa (solo para verl
 LADO_MAX_VISTA_PX = 4000
 COLOR_FONDO_VISTA = Qt.white # el PDF puede tener fondo transparente: sobre blanco
 ESTILO_INFO_EXTRA = "font-size: 14px; font-family: nunito; color: #333333; padding: 8px;"
+# Desplegable de resolucion con una sola opcion: se ve como un valor fijo (gris,
+# sin flecha) y el tooltip dice por que no se puede cambiar
+ESTILO_DESPLEGABLE_FIJO = """
+QComboBox:disabled { background-color: #B5B5B5; color: #FFFFFF; border-color: #8A8A8A; }
+QComboBox::drop-down:disabled { width: 0px; border: none; }
+QComboBox::down-arrow:disabled { image: none; }"""
+TOOLTIP_RESOLUCION_FIJA = ("Resolucion horizontal fija: la determina el paso de boquillas "
+                           "del cabezal ({dpi} dpi)")
 TEXTO_SIN_DATO = "---"
 DECIMALES_MM = 2
 MICRAS_POR_MM = 1000
@@ -124,8 +132,12 @@ class PrintServerAewa(PrintServer):
             ui.select_res_horizontal.addItem(f"{dpi} {SUFIJO_DPI}", dpi)
         for dpi in config.RESOLUCIONES_VERTICALES_AEWA_DPI:
             ui.select_res_vertical.addItem(f"{dpi} {SUFIJO_DPI}", dpi)
-        # con una sola opcion el desplegable no tiene nada que elegir
-        ui.select_res_horizontal.setEnabled(len(config.RESOLUCIONES_HORIZONTALES_AEWA_DPI) > 1)
+        # con una sola opcion el desplegable no tiene nada que elegir: se muestra fijo
+        for combo in (ui.select_res_horizontal, ui.select_res_vertical):
+            if combo.count() == 1:
+                combo.setEnabled(False)
+                combo.setStyleSheet(combo.styleSheet() + ESTILO_DESPLEGABLE_FIJO)
+                combo.setToolTip(TOOLTIP_RESOLUCION_FIJA.format(dpi=combo.currentData()))
         self._seleccionar(ui.select_res_vertical, config.RESOLUCION_VERTICAL_AEWA_POR_DEFECTO)
         ui.select_res_horizontal.currentIndexChanged.connect(self._resolucion_cambiada)
         ui.select_res_vertical.currentIndexChanged.connect(self._resolucion_cambiada)

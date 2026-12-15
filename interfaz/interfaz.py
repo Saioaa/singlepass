@@ -64,8 +64,8 @@ QPushButton:disabled { background-color: #2E3837; color: #6F7F7D; border-color: 
 
 # ===== VENTANA AL FRENTE TRAS EL DIALOGO DE IMPRESION DE APRINT =====
 # APRINT pone su dialogo Print delante de todo (se abre para leer la temperatura,
-# al preparar y al imprimir): la app vuelve al frente poco despues.
-RETARDO_FRENTE_MS = 300        # APRINT dibuja el dialogo despues de contestar "pd"
+# al preparar y al imprimir): se minimiza y la app vuelve al frente, varias veces
+# (config.RETARDOS_FRENTE_MS) porque APRINT lo dibuja despues de contestar "pd".
 HWND_TOPMOST = -1              # SetWindowPos de Windows
 HWND_NOTOPMOST = -2
 SWP_NOSIZE = 0x0001
@@ -247,8 +247,7 @@ class VentanaPrincipal(QMainWindow):
         self._construida = False           # hasta el final de __init__ no se guardan ajustes
         self.paginas_print_server = (self.print_server,)
         self.aprint.mensaje.connect(self.print_server.registrar)
-        self.aprint.dialogo_abierto.connect(
-            lambda: QTimer.singleShot(RETARDO_FRENTE_MS, self._volver_al_frente))
+        self.aprint.dialogo_abierto.connect(self._dialogo_aprint_abierto)
         self._conectar_aprint_pendiente = False   # APRINT se conecta con la ventana ya a la vista
         print_go_extra = self.print_server.print_go_software if config.PRINT_GO_TAMBIEN_POR_SOFTWARE else None
         tolerancia_reposo = (config.TOLERANCIA_REPOSO_MM if config.PRINT_GO_TAMBIEN_POR_SOFTWARE
@@ -575,12 +574,18 @@ class VentanaPrincipal(QMainWindow):
         app_lect, archivo_lect = aprint_lectura.al_conectar(cliente)
         return app_prop + app_lect, archivo_prop + archivo_lect
 
+    def _dialogo_aprint_abierto(self):
+        for retardo_ms in config.RETARDOS_FRENTE_MS:
+            QTimer.singleShot(retardo_ms, self._volver_al_frente)
+
     def _volver_al_frente(self):
         """Delante del dialogo de impresion de APRINT. Windows no deja a una app
         en segundo plano quitarle el foco a otra: se sube la ventana por encima
         de todas (topmost) y se baja al momento, que si se permite."""
         if self.isMinimized() or not self.isVisible():
             return
+        if config.MINIMIZAR_DIALOGO_APRINT and self.aprint.minimizar_ventanas():
+            print("[APRINT] Dialogo de APRINT minimizado")   # solo al fichero de log
         if sys.platform == "win32":
             hwnd = int(self.winId())
             for orden in (HWND_TOPMOST, HWND_NOTOPMOST):

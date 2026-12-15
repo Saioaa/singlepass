@@ -123,6 +123,11 @@ REINTENTO_DIALOGO_TEMPERATURA_S = 30.0
 # Tras conectar, si la ventana de APRINT esta a la vista se minimiza (APRINT no
 # siempre respeta el arranque minimizado)
 MINIMIZAR_APRINT_AL_CONECTAR = True
+# El dialogo Print de APRINT se abre delante de todo (para la temperatura, al
+# preparar y al imprimir): se minimiza y la app vuelve al frente. APRINT puede
+# tardar en dibujarlo tras contestar "pd", por eso se repite a estos retardos.
+MINIMIZAR_DIALOGO_APRINT = True
+RETARDOS_FRENTE_MS = (300, 1000, 2500, 5000)
 # Job de APRINT ("ji"): posiciones en pixeles a esta resolucion
 APRINT_DPI_POSICION = 600
 # Ejes del job en la impresora "Singlepass BW": X = a lo largo del cabezal (ancho
