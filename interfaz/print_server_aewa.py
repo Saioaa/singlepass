@@ -31,7 +31,7 @@ pasos ni de velocidad.
 import os
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtPdf import QPdfDocument
 
 from programa import config
@@ -54,11 +54,14 @@ LADO_MAX_VISTA_PX = 4000
 COLOR_FONDO_VISTA = Qt.white # el PDF puede tener fondo transparente: sobre blanco
 ESTILO_INFO_EXTRA = "font-size: 14px; font-family: nunito; color: #333333; padding: 8px;"
 # Desplegable de resolucion con una sola opcion: se ve como un valor fijo (gris,
-# sin flecha) y el tooltip dice por que no se puede cambiar
-ESTILO_DESPLEGABLE_FIJO = """
-QComboBox:disabled { background-color: #B5B5B5; color: #FFFFFF; border-color: #8A8A8A; }
-QComboBox::drop-down:disabled { width: 0px; border: none; }
-QComboBox::down-arrow:disabled { image: none; }"""
+# letra blanca, sin flecha) y el tooltip dice por que no se puede cambiar.
+# La hoja del .ui son declaraciones sueltas: para anadir reglas con estado hay
+# que envolverla en "QComboBox { ... }" (si no, "Could not parse stylesheet").
+ESTILO_DESPLEGABLE_FIJO = """QComboBox {{ {hoja_ui} }}
+QComboBox:disabled {{ background-color: #B5B5B5; color: #FFFFFF; border-color: #8A8A8A; }}
+QComboBox::drop-down:disabled {{ width: 0px; border: none; }}
+QComboBox::down-arrow:disabled {{ image: none; }}"""
+COLOR_TEXTO_DESPLEGABLE_FIJO = QColor("#FFFFFF")   # por si el estilo nativo ignora "color" en :disabled
 TOOLTIP_RESOLUCION_FIJA = ("Resolucion horizontal fija: la determina el paso de boquillas "
                            "del cabezal ({dpi} dpi)")
 TEXTO_SIN_DATO = "---"
@@ -136,7 +139,11 @@ class PrintServerAewa(PrintServer):
         for combo in (ui.select_res_horizontal, ui.select_res_vertical):
             if combo.count() == 1:
                 combo.setEnabled(False)
-                combo.setStyleSheet(combo.styleSheet() + ESTILO_DESPLEGABLE_FIJO)
+                combo.setStyleSheet(ESTILO_DESPLEGABLE_FIJO.format(hoja_ui=combo.styleSheet()))
+                paleta = combo.palette()
+                for rol in (QPalette.Text, QPalette.ButtonText, QPalette.WindowText):
+                    paleta.setColor(QPalette.Disabled, rol, COLOR_TEXTO_DESPLEGABLE_FIJO)
+                combo.setPalette(paleta)
                 combo.setToolTip(TOOLTIP_RESOLUCION_FIJA.format(dpi=combo.currentData()))
         self._seleccionar(ui.select_res_vertical, config.RESOLUCION_VERTICAL_AEWA_POR_DEFECTO)
         ui.select_res_horizontal.currentIndexChanged.connect(self._resolucion_cambiada)

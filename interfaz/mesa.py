@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QGraphicsPixmapItem, QGraphicsScen
 from programa import config
 
 POSICION_INICIAL_MM = 0.0
-COLOR_MESA = QColor("#FFFFFF")
+COLOR_MESA = QColor("#D2D2D2")         # gris claro: un PDF con fondo blanco se distingue de la mesa
 COLOR_FUERA_MESA = QColor("#3F4D4C")   # fondo de las paginas del .ui
 # texto (Print Server AEWA): recuadro arrastrable y escalable por las esquinas
 Z_TEXTO = 1                      # encima de la imagen
